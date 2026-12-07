@@ -1,3 +1,5 @@
 streamlit
 pymupdf
 sentence-transformers
+python-dotenv
+requests
