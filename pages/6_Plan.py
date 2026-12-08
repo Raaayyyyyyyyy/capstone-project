@@ -3,8 +3,8 @@
 from src.db import init_db, list_subjects
 from src.planner import build_plan, gather
 
-st.set_page_config(page_title="Exam plan", page_icon="🗓️", layout="wide")
 st.title("🗓️ Exam Preparation Plan")
+st.caption("A day-by-day plan based on topic importance and your notes.")
 init_db()
 
 theory = [s for s in list_subjects() if not s["is_lab"] and s["topic_count"] > 0]
@@ -40,9 +40,10 @@ if plan.skipped:
                + ". Add days or hours to include them.")
 
 for day, grp in plan.rows.groupby("Day"):
-    st.subheader(f"Day {day}  ·  {grp['Hours'].sum():g} h")
-    for r in grp.itertuples():
-        st.markdown(f"- **{r.Topic}**: {r.Hours:g} h  \n  *{r.Why}*  \n  {r.Task}")
+    with st.container(border=True):
+        st.subheader(f"Day {day}  ·  {grp['Hours'].sum():g} h")
+        for r in grp.itertuples():
+            st.markdown(f"- **{r.Topic}**: {r.Hours:g} h  \n  *{r.Why}*  \n  {r.Task}")
 
 st.download_button("Download plan (CSV)", plan.rows.to_csv(index=False),
                    file_name=f"study_plan_{subject['code']}.csv", mime="text/csv")

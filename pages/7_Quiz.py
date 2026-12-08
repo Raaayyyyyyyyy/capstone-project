@@ -5,8 +5,8 @@ from src.llm import LLMError
 from src.note_store import init_note_tables, load_chunks
 from src.quiz import generate_quiz, grade, material_for_topic
 
-st.set_page_config(page_title="Quiz", page_icon="❓", layout="wide")
 st.title("❓ Practice Quiz")
+st.caption("Multiple choice questions on any topic, marked instantly.")
 init_db()
 init_note_tables()
 

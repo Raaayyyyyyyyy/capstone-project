@@ -6,8 +6,8 @@ from src.paper_store import init_paper_tables, rematch_questions
 from src.pdf_reader import extract_pdf
 from src.syllabus import parse_syllabus
 
-st.set_page_config(page_title="Syllabus", page_icon="📘", layout="wide")
 st.title("📘 Syllabus")
+st.caption("Upload your syllabus to create subjects and topics.")
 init_db()
 init_paper_tables()
 

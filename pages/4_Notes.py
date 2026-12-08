@@ -10,8 +10,8 @@ from src.paper_store import init_paper_tables
 from src.pdf_reader import extract_pdf
 from src.scoring import score_topics
 
-st.set_page_config(page_title="Notes coverage", page_icon="🗒️", layout="wide")
 st.title("🗒️ Notes Coverage")
+st.caption("See which syllabus topics your notes cover, partly cover or miss.")
 init_db()
 init_paper_tables()
 init_note_tables()

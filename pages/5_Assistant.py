@@ -5,7 +5,6 @@ from src.llm import LLMError
 from src.note_store import init_note_tables, load_chunks
 from src.rag import answer
 
-st.set_page_config(page_title="Study assistant", page_icon="💬", layout="wide")
 st.title("💬 Study Assistant")
 init_db()
 init_note_tables()

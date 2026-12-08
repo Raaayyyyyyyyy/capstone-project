@@ -4,8 +4,8 @@ from src.db import init_db, list_subjects
 from src.paper_store import init_paper_tables
 from src.scoring import W_FREQ, W_MARKS, W_RECUR, score_topics
 
-st.set_page_config(page_title="Topic importance", page_icon="📊", layout="wide")
 st.title("📊 Topic Importance")
+st.caption("Topics ranked by how heavily past papers examined them.")
 init_db()
 init_paper_tables()
 
@@ -23,7 +23,8 @@ if n_papers == 0:
     st.stop()
 
 st.caption(f"Based on {n_papers} papers and {int(df['questions'].sum())} questions.")
-st.bar_chart(df, x="title", y="importance", sort="-importance")
+st.bar_chart(df, x="title", y="importance", x_label="", y_label="Importance", color="#4F46E5",
+             sort="-importance", horizontal=True, height=max(300, 34 * len(df)))
 
 table = df[["unit", "title", "questions", "marks", "papers", "importance", "priority"]].rename(
     columns={"unit": "Unit", "title": "Topic", "questions": "Questions", "marks": "Marks",

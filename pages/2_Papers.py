@@ -7,8 +7,8 @@ from src.paper_store import init_paper_tables, list_papers, list_questions, save
 from src.papers import split_questions
 from src.pdf_reader import extract_pdf
 
-st.set_page_config(page_title="Question papers", page_icon="📝", layout="wide")
 st.title("📝 Question Papers")
+st.caption("Upload previous-year papers. Each question is matched to a syllabus topic.")
 init_db()
 init_paper_tables()
 
