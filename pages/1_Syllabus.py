@@ -2,12 +2,14 @@
 import streamlit as st
 
 from src.db import init_db, list_subjects, list_topics, save_subjects
+from src.paper_store import init_paper_tables, rematch_questions
 from src.pdf_reader import extract_pdf
 from src.syllabus import parse_syllabus
 
 st.set_page_config(page_title="Syllabus", page_icon="📘", layout="wide")
 st.title("📘 Syllabus")
 init_db()
+init_paper_tables()
 
 uploaded = st.file_uploader("Upload your syllabus PDF", type="pdf")
 if uploaded and st.button("Parse and save", type="primary"):
@@ -20,7 +22,13 @@ if uploaded and st.button("Parse and save", type="primary"):
             st.warning("No subjects were recognised in this PDF.")
         else:
             save_subjects(subjects, uploaded.name)
-            st.success(f"Saved {len(subjects)} subjects from {uploaded.name}.")
+            codes = {s.code for s in subjects}
+            with st.spinner("Updating saved question matches..."):
+                for s in list_subjects():
+                    if s["code"] in codes:
+                        rematch_questions(s["id"])
+            st.success(f"Saved {len(subjects)} subjects from {uploaded.name}. "
+                       "Your saved papers and notes were kept.")
 
 st.divider()
 

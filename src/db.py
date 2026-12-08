@@ -50,19 +50,43 @@ def init_db(db_path: str | Path = DB_PATH) -> None:
 
 def save_subjects(subjects: list[Subject], source_file: str,
                   db_path: str | Path = DB_PATH) -> int:
-    """Insert subjects and topics; replaces any existing subject with the same code."""
+    """Insert or update subjects and topics, matched by subject code.
+
+    Existing rows are updated in place, so saved papers and notes survive a
+    syllabus re-upload. A topic keeps its id while its unit and title are unchanged.
+    """
     with get_conn(db_path) as conn:
         for s in subjects:
-            conn.execute("DELETE FROM subjects WHERE code = ?", (s.code,))
-            cur = conn.execute(
-                "INSERT INTO subjects (code, name, is_lab, source_file) VALUES (?, ?, ?, ?)",
+            conn.execute(
+                "INSERT INTO subjects (code, name, is_lab, source_file) VALUES (?, ?, ?, ?) "
+                "ON CONFLICT(code) DO UPDATE SET name = excluded.name, "
+                "is_lab = excluded.is_lab, source_file = excluded.source_file",
                 (s.code, s.name, int(s.is_lab), source_file),
             )
-            conn.executemany(
-                "INSERT INTO topics (subject_id, unit, title, subtopics) VALUES (?, ?, ?, ?)",
-                [(cur.lastrowid, t.unit, t.title, t.subtopics) for t in s.topics],
-            )
+            subject_id = conn.execute(
+                "SELECT id FROM subjects WHERE code = ?", (s.code,)).fetchone()[0]
+            _sync_topics(conn, subject_id, s.topics)
     return len(subjects)
+
+
+def _sync_topics(conn: sqlite3.Connection, subject_id: int, topics: list) -> None:
+    """Make the stored topics match `topics`, reusing ids where unit and title match."""
+    old: dict[tuple[str, str], list[int]] = {}
+    for r in conn.execute(
+            "SELECT id, unit, title FROM topics WHERE subject_id = ? ORDER BY id", (subject_id,)):
+        old.setdefault((r["unit"], r["title"]), []).append(r["id"])
+
+    for t in topics:
+        ids = old.get((t.unit, t.title))
+        if ids:
+            conn.execute("UPDATE topics SET subtopics = ? WHERE id = ?", (t.subtopics, ids.pop(0)))
+        else:
+            conn.execute(
+                "INSERT INTO topics (subject_id, unit, title, subtopics) VALUES (?, ?, ?, ?)",
+                (subject_id, t.unit, t.title, t.subtopics))
+
+    conn.executemany("DELETE FROM topics WHERE id = ?",
+                     [(i,) for ids in old.values() for i in ids])
 
 
 def list_subjects(db_path: str | Path = DB_PATH) -> list[dict]:

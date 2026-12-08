@@ -4,8 +4,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.config import DB_PATH
-from src.db import get_conn
-from src.matching import Match
+from src.db import get_conn, list_topics
+from src.matching import Match, match_questions
 from src.papers import Question
 
 SCHEMA = """
@@ -45,6 +45,21 @@ def save_paper(subject_id: int, name: str, questions: list[Question],
              for q, m in zip(questions, matches)],
         )
     return paper_id
+
+
+def rematch_questions(subject_id: int, db_path: str | Path = DB_PATH) -> int:
+    """Match a subject's saved questions again, e.g. after its syllabus changed."""
+    topics = list_topics(subject_id, db_path)
+    with get_conn(db_path) as conn:
+        rows = conn.execute(
+            "SELECT q.id, q.text FROM questions q JOIN papers p ON p.id = q.paper_id "
+            "WHERE p.subject_id = ? ORDER BY q.id", (subject_id,)).fetchall()
+    matches = match_questions([r["text"] for r in rows], topics)
+    with get_conn(db_path) as conn:
+        conn.executemany(
+            "UPDATE questions SET topic_id = ?, score = ? WHERE id = ?",
+            [(m.topic_id, m.score, r["id"]) for r, m in zip(rows, matches)])
+    return len(matches)
 
 
 def list_papers(subject_id: int, db_path: str | Path = DB_PATH) -> list[dict]:
